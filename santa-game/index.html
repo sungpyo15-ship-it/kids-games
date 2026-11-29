@@ -445,7 +445,7 @@ function makeHouse(x,G){
 function roofY(hs,G,px){ const by=G-hs.h, cx=hs.x+hs.w/2; return by-hs.roofH*Math.max(0,1-Math.abs(px-cx)/(hs.w/2+8)); }
 /* 크기 조절: 굴뚝 반쪽 너비, 산타 썰매 크기 */
 const CH = 17;          // 굴뚝 너비의 절반 (처음 12)
-const SS = 1.25;        // 산타 썰매 크기 배율 (처음 1)
+const SS = 0.85;        // 산타 썰매 크기 배율 (처음 1)
 function chimney(hs,G){ const cx=hs.x+hs.cxOff, base=roofY(hs,G,cx); return {cx, top:base-30, base}; }
 function drawHouse(c,hs,G,t,aim){
   const by=G-hs.h, cx=hs.x+hs.w/2, ch=chimney(hs,G);
@@ -700,7 +700,7 @@ function step(cv,dt){
     // 썰매 움직이기
     if(keys.ArrowUp) R.ty-=300*dt; if(keys.ArrowDown) R.ty+=300*dt;
     if(R.demo){ R.ty=150+Math.sin(R.t*0.8)*30; }
-    R.ty=Math.max(118,Math.min(190,R.ty));
+    R.ty=Math.max(102,Math.min(196,R.ty));
     const dy=Math.max(-R.steerV*dt,Math.min(R.steerV*dt,R.ty-R.y)); R.y+=dy; R.tilt += ((dy/dt)/1400 - R.tilt)*Math.min(1,dt*8);
     // 집
     let last=R.houses.length?R.houses[R.houses.length-1]:null;
