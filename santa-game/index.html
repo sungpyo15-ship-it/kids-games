@@ -377,7 +377,7 @@ function drawDeer(c,x,y,gal,rudolph){
 }
 function drawSleigh(c,x,y,t,o={}){
   const [body,trim]=SLEIGH_COLORS[o.color]||SLEIGH_COLORS.red, n=o.deer||2;
-  c.save(); c.translate(x,y); c.rotate(o.tilt||0); c.lineJoin='round'; c.lineCap='round';
+  c.save(); c.translate(x,y); c.rotate(o.tilt||0); c.scale(o.scale||1,o.scale||1); c.lineJoin='round'; c.lineCap='round';
   const gal=t*12;
   for(let i=n-1;i>=0;i--) drawDeer(c,76+i*46,-4-(i%2)*2+Math.sin(gal+i*1.3)*2,gal+i*1.3,i===n-1);
   c.strokeStyle='#7A4A22'; c.lineWidth=1.6;
@@ -443,14 +443,17 @@ function makeHouse(x,G){
   return hs;
 }
 function roofY(hs,G,px){ const by=G-hs.h, cx=hs.x+hs.w/2; return by-hs.roofH*Math.max(0,1-Math.abs(px-cx)/(hs.w/2+8)); }
-function chimney(hs,G){ const cx=hs.x+hs.cxOff, base=roofY(hs,G,cx); return {cx, top:base-26, base}; }
+/* 크기 조절: 굴뚝 반쪽 너비, 산타 썰매 크기 */
+const CH = 17;          // 굴뚝 너비의 절반 (처음 12)
+const SS = 1.25;        // 산타 썰매 크기 배율 (처음 1)
+function chimney(hs,G){ const cx=hs.x+hs.cxOff, base=roofY(hs,G,cx); return {cx, top:base-30, base}; }
 function drawHouse(c,hs,G,t,aim){
   const by=G-hs.h, cx=hs.x+hs.w/2, ch=chimney(hs,G);
   c.save(); c.lineWidth=2; c.strokeStyle=OUT; c.lineJoin='round';
   // 굴뚝
-  c.fillStyle='#B5523B'; c.fillRect(ch.cx-12,ch.top,24,ch.base-ch.top+10); c.strokeRect(ch.cx-12,ch.top,24,ch.base-ch.top+10);
-  c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=1; for(let yy=ch.top+8; yy<ch.base; yy+=8){ c.beginPath(); c.moveTo(ch.cx-12,yy); c.lineTo(ch.cx+12,yy); c.stroke(); }
-  c.strokeStyle=OUT; c.lineWidth=2; c.fillStyle='#FFFFFF'; rr(c,ch.cx-15,ch.top-5,30,8,4); c.fill(); c.stroke();
+  c.fillStyle='#B5523B'; c.fillRect(ch.cx-CH,ch.top,CH*2,ch.base-ch.top+10); c.strokeRect(ch.cx-CH,ch.top,CH*2,ch.base-ch.top+10);
+  c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=1; for(let yy=ch.top+8; yy<ch.base; yy+=8){ c.beginPath(); c.moveTo(ch.cx-CH,yy); c.lineTo(ch.cx+CH,yy); c.stroke(); }
+  c.strokeStyle=OUT; c.lineWidth=2; c.fillStyle='#FFFFFF'; rr(c,ch.cx-CH-3,ch.top-5,CH*2+6,8,4); c.fill(); c.stroke();
   // 집
   c.fillStyle=hs.col; c.fillRect(hs.x,by,hs.w,hs.h); c.strokeRect(hs.x,by,hs.w,hs.h);
   // 창문
@@ -656,7 +659,7 @@ function dropGift(){
   if(R.dropCd>0) return;
   if(R.sack<=0){ if(!R.demo){ toast('자루가 비었어요! 하늘에서 내려오는 선물을 받아요.'); SFX.miss(); } return; }
   R.sack--; R.dropCd=0.28; if(!R.demo) SFX.drop();
-  R.drops.push({x:R.x-8, y:R.y+8, vy:40, vx:0, col:GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)], rot:0});
+  R.drops.push({x:R.x-8*SS, y:R.y+8*SS, vy:40, vx:0, col:GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)], rot:0});
 }
 function hit(){
   if(R.inv>0||R.demo) return;
@@ -697,7 +700,7 @@ function step(cv,dt){
     // 썰매 움직이기
     if(keys.ArrowUp) R.ty-=300*dt; if(keys.ArrowDown) R.ty+=300*dt;
     if(R.demo){ R.ty=150+Math.sin(R.t*0.8)*30; }
-    R.ty=Math.max(102,Math.min(190,R.ty));
+    R.ty=Math.max(118,Math.min(190,R.ty));
     const dy=Math.max(-R.steerV*dt,Math.min(R.steerV*dt,R.ty-R.y)); R.y+=dy; R.tilt += ((dy/dt)/1400 - R.tilt)*Math.min(1,dt*8);
     // 집
     let last=R.houses.length?R.houses[R.houses.length-1]:null;
@@ -710,21 +713,21 @@ function step(cv,dt){
     if(R.cfg.cloud){ R.cloudT-=dt; if(R.cloudT<=0){ R.cloudT=rand(2.5,4.5)/(R.cfg.cloud*2.4); R.clouds.push({x:WW+80, y:rand(80,190), w:rand(80,110), h:rand(40,52)}); } }
     const sx=R.x, sy=R.y;
     R.gifts.forEach(gf=>{ gf.y+=gf.vy*dt; gf.x-=R.cfg.speed*0.45*dt; gf.sw+=dt*2;
-      if(!gf.got && Math.hypot(gf.x-(sx-24), gf.y-(sy-30))<44){ gf.got=true;
+      if(!gf.got && Math.hypot(gf.x-(sx-24*SS), gf.y-(sy-30*SS))<44*SS){ gf.got=true;
         if(R.sack<R.sackMax){ R.sack++; R.caught++; if(!R.demo) (S.eq.bell?SFX.bell():SFX.catch()); R.texts.push({x:gf.x,y:gf.y,t:0.9,s:'+1 🎁'}); }
         else R.texts.push({x:gf.x,y:gf.y,t:0.9,s:'자루가 꽉 찼어요'}); } });
     R.gifts=R.gifts.filter(gf=>!gf.got && gf.y<G && gf.x>-40);
     R.coals.forEach(co=>{ co.y+=co.vy*dt; co.x-=R.cfg.speed*0.5*dt; co.rot+=dt*3;
-      if(!co.hit && Math.hypot(co.x-(sx-6), co.y-(sy-22))<co.r+24){ co.hit=true; hit(); } });
+      if(!co.hit && Math.hypot(co.x-(sx-6*SS), co.y-(sy-22*SS))<co.r+24*SS){ co.hit=true; hit(); } });
     R.coals=R.coals.filter(co=>!co.hit && co.y<G+20 && co.x>-40);
     R.clouds.forEach(cl=>{ cl.x-=R.cfg.speed*1.15*dt;
-      if(!cl.hit && Math.abs(cl.x-(sx-6))<cl.w*0.42+36 && Math.abs(cl.y-(sy-24))<cl.h*0.4+22){ cl.hit=true; hit(); } });
+      if(!cl.hit && Math.abs(cl.x-(sx-6*SS))<cl.w*0.42+36*SS && Math.abs(cl.y-(sy-24*SS))<cl.h*0.4+22*SS){ cl.hit=true; hit(); } });
     R.clouds=R.clouds.filter(cl=>cl.x>-140);
     // 장난꾸러기 눈사람: 부딪히면 선물을 하나 가져가요
     if(R.cfg.snow){ R.snowT-=dt; if(R.snowT<=0){ R.snowT=rand(4,7)/(R.cfg.snow*2.5); R.snowmen.push({x:WW+60, y:rand(95,180), state:'go', t:0}); } }
     R.snowmen.forEach(sm=>{ sm.t+=dt;
       if(sm.state==='go'){ sm.x-=(R.cfg.speed*0.55+50)*dt; sm.y+=Math.max(-35*dt,Math.min(35*dt,(sy-18)-sm.y));
-        if(Math.hypot(sm.x-(sx-10), sm.y-(sy-24))<40){ sm.state='flee';
+        if(Math.hypot(sm.x-(sx-10*SS), sm.y-(sy-24*SS))<40*SS){ sm.state='flee';
           if(R.sack>0){ R.sack--; R.stolen=(R.stolen||0)+1; sm.gift=GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)]; R.texts.push({x:sm.x,y:sm.y-52,t:1.4,s:'헤헤! 선물 하나 가져갈게~'}); if(!R.demo) SFX.giggle(); }
           else R.texts.push({x:sm.x,y:sm.y-52,t:1.2,s:'자루가 비었네? 칫!'}); } }
       else { sm.x+=70*dt; sm.y-=160*dt; } });
@@ -737,7 +740,7 @@ function step(cv,dt){
       if(p.land) return;
       for(const hs of R.houses){
         const ch=chimney(hs,G);
-        const inChim = Math.abs(p.x-ch.cx)<=17 && p.y>=ch.top-2 && p.y<=ch.top+22;
+        const inChim = Math.abs(p.x-ch.cx)<=CH+5 && p.y>=ch.top-2 && p.y<=ch.top+22;
         const onRoof = p.x>=hs.x-8 && p.x<=hs.x+hs.w+8 && p.y>=roofY(hs,G,p.x)-4;
         if(inChim || onRoof){ p.land=true;
           if(hs.done){ if(!R.demo){ R.texts.push({x:p.x,y:p.y-10,t:1,s:'벌써 받았어요'}); SFX.miss(); } }
@@ -771,8 +774,8 @@ function step(cv,dt){
   R.coals.forEach(co=>drawCoal(c,co.x,co.y,co.r,co.rot));
   R.drops.forEach(p=>drawGift(c,p.x,p.y,15,p.col,p.rot));
   const blink = R.inv>0 && Math.floor(R.inv*12)%2===0;
-  if(!blink){ c.save(); c.globalAlpha=0.25; c.fillStyle='#8FA3D8'; ell(c,R.x+40,G+6,70,5); c.fill(); c.restore();
-    drawSleigh(c,R.x,R.y,tt,{...look(),tilt:R.tilt,sack:R.sack}); }
+  if(!blink){ c.save(); c.globalAlpha=0.25; c.fillStyle='#8FA3D8'; ell(c,R.x+40*SS,G+6,70*SS,5); c.fill(); c.restore();
+    drawSleigh(c,R.x,R.y,tt,{...look(),tilt:R.tilt,sack:R.sack,scale:SS}); }
   R.parts.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=260*dt; c.globalAlpha=Math.min(1,p.life*2); c.fillStyle=p.col; ell(c,p.x,p.y,3,3); c.fill(); }); c.globalAlpha=1;
   R.texts.forEach(tx=>{ c.globalAlpha=Math.min(1,tx.t*2); c.font='17px Jua, sans-serif'; c.textAlign='center'; c.lineWidth=4; c.strokeStyle='rgba(14,26,69,.8)'; const yy=tx.y-(1-tx.t)*24; c.strokeText(tx.s,tx.x,yy); c.fillStyle='#FFF4CF'; c.fillText(tx.s,tx.x,yy); }); c.globalAlpha=1;
   drawSnow(c,WW,WH,tt,dt);
@@ -784,8 +787,8 @@ function step(cv,dt){
   }
 }
 function aimed(hs,G){ // 지금 떨어뜨리면 굴뚝에 들어갈까?
-  if(hs.done) return false; const ch=chimney(hs,G); const fall=Math.max(0,ch.top-(R.y+8)); const tf=Math.sqrt(2*fall/GRAV);
-  const lead=ch.cx - R.cfg.speed*tf - (R.x-8); return lead>-26 && lead<30;
+  if(hs.done) return false; const ch=chimney(hs,G); const fall=Math.max(0,ch.top-(R.y+8*SS)); const tf=Math.sqrt(2*fall/GRAV);
+  const lead=ch.cx - R.cfg.speed*tf - (R.x-8*SS); return lead>-(CH+14) && lead<(CH+18);
 }
 function drawTree(c,x,G,t){
   c.save(); c.lineWidth=2; c.strokeStyle=OUT;

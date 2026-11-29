@@ -19,6 +19,7 @@
 |---|---|
 | 날마다 빠르기, 목표, 석탄과 먹구름 양 | `function dayCfg` |
 | 난이도별 빠르기, 목표, 하트 | `const DIFF` |
+| 굴뚝 너비, 산타 썰매 크기 | `const CH`, `const SS` |
 | 썰매 꾸미기 물건과 별 가격 | `const SHOP` |
 | 선물 포장 색 | `GIFT_COLORS` |
 | 아이들이 하는 말 | `THANKS` |
