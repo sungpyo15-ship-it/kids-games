@@ -160,7 +160,7 @@ h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
       <div class="row"><button class="btn red" id="btnStart">시작하기</button></div>
       <div class="total" id="tTotal"></div>
     </div>
-    <div class="topright"><button class="iconbtn" id="btnMute" aria-label="소리 켜기/끄기">🔊</button></div>
+    <div class="topright"><button class="iconbtn" id="btnMute" aria-label="효과음 켜기/끄기">🔊</button><button class="iconbtn" id="btnMusic" aria-label="캐롤 켜기/끄기">🎵</button></div>
   </section>
 
   <!-- 크리스마스 달력 -->
@@ -196,9 +196,10 @@ h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
       <span class="chip" id="hSack">🎁 0</span>
       <span class="chip" id="hDone">🏠 0/0</span>
       <div class="timebar"><span>🌙</span><div class="tb"><i id="hTime"></i></div><span>☀️</span></div>
+      <button class="iconbtn" id="btnMusic2" aria-label="캐롤 켜기/끄기">🎵</button>
       <button class="iconbtn" id="btnPause" aria-label="잠깐 멈추기">⏸</button>
     </div>
-    <div class="steerhint" id="steerHint">왼손: 화면을 위아래로 문질러 썰매 움직이기</div>
+    <div class="steerhint" id="steerHint">왼손: 화면을 문질러 썰매를 위아래·앞뒤로 움직이기</div>
     <button class="dropbtn" id="btnDrop">선물<br>쏙!<small>오른손</small></button>
 
     <div class="ov" id="readyOv" hidden>
@@ -313,6 +314,71 @@ function tone(freqs,dur,type='square',vol=0.05){
       o.start(t0+i*dur); o.stop(t0+(i+1)*dur+0.02); });
   }catch(e){}
 }
+/* ---------- 캐롤 (저작권이 끝난 옛날 캐롤의 멜로디를 게임이 직접 연주해요) ---------- */
+const SONGS=[
+  {name:'징글벨', bpm:140, notes:
+   'G4:1 E5:1 D5:1 C5:1 G4:3 G4:.5 G4:.5 G4:1 E5:1 D5:1 C5:1 A4:4 A4:1 F5:1 E5:1 D5:1 B4:4 G5:1 G5:1 F5:1 D5:1 E5:4 '+
+   'G4:1 E5:1 D5:1 C5:1 G4:4 G4:1 E5:1 D5:1 C5:1 A4:4 A4:1 F5:1 E5:1 D5:1 G5:1 G5:1 G5:1 G5:1 A5:1 G5:1 F5:1 D5:1 C5:2 R:2 '+
+   'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 '+
+   'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4'},
+  {name:'우리 모두 즐거운 성탄', bpm:150, notes:
+   'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2 R:1 '+
+   'G4:1 C5:1 C5:1 C5:1 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 D5:1 E5:1 D5:.5 D5:.5 C5:.5 C5:.5 G5:1 G4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3'},
+  {name:'홀을 장식하세', bpm:130, notes:
+   'G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 '+
+   'G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5:1 B4:1 C5:2 '+
+   'D5:1.5 E5:.5 F5:1 D5:1 E5:1.5 F5:.5 G5:1 D5:1 E5:.5 F#5:.5 G5:1 A5:.5 B5:.5 C6:1 B5:1 A5:1 G5:2 '+
+   'G5:1.5 F5:.5 E5:1 D5:1 C5:1 D5:1 E5:1 C5:1 A5:.5 A5:.5 A5:.5 A5:.5 G5:1.5 F5:.5 E5:1 D5:1 C5:2 R:2'},
+].map(sg=>({...sg, seq:sg.notes.trim().split(/\s+/).map(t=>{ const [n,b]=t.split(':'); return [n,+b]; })}));
+function noteHz(n){ const m=n.match(/^([A-G])(#|b)?(\d)$/); if(!m) return 0;
+  const st={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0); return 440*Math.pow(2,(12*(+m[3]+1)+st-69)/12); }
+function ensureAC(){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){} return AC; }
+const MUS={playing:false, song:0, idx:0, nextT:0, bellT:0, beat:0, timer:null, out:null, noise:null};
+function musicWanted(){ return S.music!==false && !document.hidden && !(screen==='play' && R && (R.paused||R.over)); }
+function startMusic(fromStart){
+  if(!musicWanted() || !ensureAC()) return;
+  if(fromStart){ MUS.song=0; MUS.idx=0; }
+  if(MUS.playing) return;
+  MUS.out=AC.createGain(); MUS.out.gain.value=0.55; MUS.out.connect(AC.destination);
+  if(!MUS.noise){ const len=Math.floor(AC.sampleRate*0.25), buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; MUS.noise=buf; }
+  MUS.playing=true; MUS.nextT=AC.currentTime+0.12; MUS.bellT=MUS.nextT; MUS.beat=0;
+  MUS.timer=setInterval(musicTick,50);
+}
+function stopMusic(){
+  if(!MUS.playing) return; MUS.playing=false; clearInterval(MUS.timer);
+  try{ MUS.out.gain.setTargetAtTime(0,AC.currentTime,0.06); const o=MUS.out; setTimeout(()=>{ try{o.disconnect();}catch(e){} },600); }catch(e){}
+}
+function musicTick(){
+  if(!musicWanted()){ stopMusic(); return; }
+  const ahead=AC.currentTime+0.2, sg=SONGS[MUS.song], spb=60/sg.bpm;
+  while(MUS.nextT<ahead){
+    const [n,b]=sg.seq[MUS.idx], f=noteHz(n), dur=b*spb;
+    if(f) playNote(f,MUS.nextT,dur);
+    MUS.nextT+=dur; MUS.idx++;
+    if(MUS.idx>=sg.seq.length){ MUS.idx=0; MUS.song=(MUS.song+1)%SONGS.length; MUS.nextT+=spb; break; }
+  }
+  while(MUS.bellT<ahead){ playBell(MUS.bellT, MUS.beat%2===0); MUS.bellT+=spb; MUS.beat++; }
+}
+function playNote(f,t,dur){
+  const o=AC.createOscillator(), o2=AC.createOscillator(), g=AC.createGain(), g2=AC.createGain();
+  o.type='triangle'; o.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2;
+  const len=Math.max(0.12,dur*0.92);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.09,t+0.015); g.gain.exponentialRampToValueAtTime(0.03,t+len*0.6); g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  g2.gain.setValueAtTime(0.0001,t); g2.gain.linearRampToValueAtTime(0.025,t+0.01); g2.gain.exponentialRampToValueAtTime(0.0001,t+Math.min(len,0.35));
+  o.connect(g); o2.connect(g2); g.connect(MUS.out); g2.connect(MUS.out);
+  o.start(t); o2.start(t); o.stop(t+len+0.05); o2.stop(t+len+0.05);
+}
+function playBell(t,strong){
+  const src=AC.createBufferSource(), hp=AC.createBiquadFilter(), g=AC.createGain();
+  src.buffer=MUS.noise; hp.type='highpass'; hp.frequency.value=7000;
+  g.gain.setValueAtTime(strong?0.05:0.028,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);
+  src.connect(hp); hp.connect(g); g.connect(MUS.out); src.start(t); src.stop(t+0.12);
+}
+function renderMusicBtns(){ ['btnMusic','btnMusic2'].forEach(id=>{ const b=$(id); if(!b) return; b.style.opacity=S.music===false?0.45:1; b.setAttribute('aria-pressed',String(S.music!==false)); }); }
+function toggleMusic(){ S.music = S.music===false; save(); renderMusicBtns(); if(S.music) startMusic(); else stopMusic(); }
+document.addEventListener('pointerdown',()=>{ ensureAC(); startMusic(); },true);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopMusic(); else startMusic(); });
+
 const SFX={
   bell:  ()=>tone([1568,2093,1568],0.06,'triangle',0.05),
   catch: ()=>tone([784,1047,1319],0.06,'triangle',0.06),
@@ -542,7 +608,8 @@ function mix(a,b,k){ const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16
 /* ---------- 화면 전환 ---------- */
 let screen='';
 function show(id){ ['title','cal','shop','play'].forEach(s=>$(s).hidden=s!==id); screen=id;
-  if(id==='title') renderTitle(); if(id==='cal') renderCal(); if(id==='shop') renderShop(); }
+  if(id==='title') renderTitle(); if(id==='cal') renderCal(); if(id==='shop') renderShop();
+  setTimeout(()=>startMusic(),0); }
 $('btnDiff').addEventListener('click',()=>{ const order=['easy','normal','hard']; S.diff=order[(order.indexOf(S.diff)+1)%3]; save(); SFX.tap(); renderCal(); });
 $('btnShop').addEventListener('click',()=>{ SFX.bell(); show('shop'); });
 $('shopBack').addEventListener('click',()=>{ SFX.tap(); show('cal'); });
@@ -594,6 +661,8 @@ function renderTitle(){
 }
 $('btnStart').addEventListener('click',()=>{ SFX.bell(); show('cal'); });
 $('btnMute').addEventListener('click',()=>{ S.muted=!S.muted; save(); renderTitle(); SFX.tap(); });
+$('btnMusic').addEventListener('click',toggleMusic);
+$('btnMusic2').addEventListener('click',toggleMusic);
 $('calBack').addEventListener('click',()=>{ SFX.tap(); startDemo(); show('title'); });
 
 function renderCal(){
@@ -628,14 +697,14 @@ function startDay(d){
   $('rdGoal').textContent = `선물 ${R.cfg.target}개 배달하기`;
   const tips=['떨어지는 선물을 썰매로 받아서 자루를 채워요.','굴뚝 위에 "지금!"이 보이면 선물 쏙!','까만 석탄은 피해요!','먹구름에 부딪히지 않게 조심!'];
   $('rdGoal').textContent += ` (${(DIFF[S.diff]||DIFF.normal).name})`;
-  $('rdTip').textContent = d===3 ? '오늘부터 장난꾸러기 눈사람이 나와요! 부딪히면 선물을 하나 훔쳐 가요.' : d===1 ? '왼손으로 화면을 문질러 썰매를 움직이고, 오른손으로 "선물 쏙!"을 눌러요.' : (d===24 ? '오늘 밤은 크리스마스 이브! 모든 아이들이 기다리고 있어요.' : tips[d%tips.length]);
+  $('rdTip').textContent = d===3 ? '오늘부터 장난꾸러기 눈사람이 나와요! 부딪히면 선물을 하나 훔쳐 가요.' : d===1 ? '왼손으로 화면을 문질러 썰매를 위아래, 앞뒤로 움직이고, 오른손으로 "선물 쏙!"을 눌러요.' : (d===24 ? '오늘 밤은 크리스마스 이브! 모든 아이들이 기다리고 있어요.' : tips[d%tips.length]);
   $('readyOv').hidden=false; $('pauseOv').hidden=true; $('resultOv').hidden=true;
   $('steerHint').style.opacity=1; hudHearts();
 }
-$('btnReady').addEventListener('click',()=>{ $('readyOv').hidden=true; R.ready=true; SFX.bell(); setTimeout(()=>{ if(R) $('steerHint').style.opacity=0; },5000); });
+$('btnReady').addEventListener('click',()=>{ $('readyOv').hidden=true; R.ready=true; SFX.bell(); stopMusic(); startMusic(true); setTimeout(()=>{ if(R) $('steerHint').style.opacity=0; },5000); });
 function hudHearts(){ const el=$('hHearts'); el.innerHTML=''; for(let i=0;i<R.cfg.hearts;i++){ const h=document.createElement('i'); h.textContent='♥'; if(i>=R.hearts) h.className='off'; el.appendChild(h);} }
-$('btnPause').addEventListener('click',()=>{ if(!R||R.over||!R.ready) return; R.paused=true; $('pauseOv').hidden=false; SFX.tap(); });
-$('btnResume').addEventListener('click',()=>{ R.paused=false; $('pauseOv').hidden=true; SFX.tap(); });
+$('btnPause').addEventListener('click',()=>{ if(!R||R.over||!R.ready) return; R.paused=true; $('pauseOv').hidden=false; SFX.tap(); stopMusic(); });
+$('btnResume').addEventListener('click',()=>{ R.paused=false; $('pauseOv').hidden=true; SFX.tap(); startMusic(); });
 $('btnQuit').addEventListener('click',()=>{ $('pauseOv').hidden=true; R=null; show('cal'); });
 $('btnCal').addEventListener('click',()=>{ SFX.tap(); R=null; show('cal'); });
 $('btnNext').addEventListener('click',()=>{ SFX.bell(); const d=R.cfg.d, win=R.win; R=null; startDay(win && d<DAYS ? d+1 : d); });
@@ -643,8 +712,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && R && !R
 
 /* 조작: 왼손은 썰매, 오른손은 선물 버튼 */
 const pc=$('playCv');
-pc.addEventListener('pointerdown',e=>{ if(!R||R.demo) return; const p=localPoint(e); R.steer={id:e.pointerId,y0:p.y,ty0:R.ty}; try{ pc.setPointerCapture(e.pointerId); }catch(_){} });
-pc.addEventListener('pointermove',e=>{ if(!R||!R.steer||R.steer.id!==e.pointerId) return; const p=localPoint(e); R.ty=R.steer.ty0+(p.y-R.steer.y0)*(400/pc.clientHeight)*1.25; });
+pc.addEventListener('pointerdown',e=>{ if(!R||R.demo) return; const p=localPoint(e); R.steer={id:e.pointerId,x0:p.x,y0:p.y,tx0:R.tx,ty0:R.ty}; try{ pc.setPointerCapture(e.pointerId); }catch(_){} });
+pc.addEventListener('pointermove',e=>{ if(!R||!R.steer||R.steer.id!==e.pointerId) return; const p=localPoint(e), k=(400/pc.clientHeight)*1.25; R.ty=R.steer.ty0+(p.y-R.steer.y0)*k; R.tx=R.steer.tx0+(p.x-R.steer.x0)*k; });
 const endSteer=e=>{ if(R&&R.steer&&R.steer.id===e.pointerId) R.steer=null; };
 pc.addEventListener('pointerup',endSteer); pc.addEventListener('pointercancel',endSteer);
 const db=$('btnDrop');
@@ -659,7 +728,7 @@ function dropGift(){
   if(R.dropCd>0) return;
   if(R.sack<=0){ if(!R.demo){ toast('자루가 비었어요! 하늘에서 내려오는 선물을 받아요.'); SFX.miss(); } return; }
   R.sack--; R.dropCd=0.28; if(!R.demo) SFX.drop();
-  R.drops.push({x:R.x-8*SS, y:R.y+8*SS, vy:40, vx:0, col:GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)], rot:0});
+  R.drops.push({x:R.x-8*SS, y:R.y+8*SS, vy:40, vx:(R.vxs||0)*0.6, col:GIFT_COLORS[Math.floor(Math.random()*GIFT_COLORS.length)], rot:0});
 }
 function hit(){
   if(R.inv>0||R.demo) return;
@@ -691,14 +760,19 @@ function finish(timeUp){
 function step(cv,dt){
   const {w,h,d}=canvasSize(cv), c=cv.getContext('2d');
   const sc=h/400, WW=w/sc, WH=400, G=372;
-  R.x = Math.min(WW*0.3, 220);
+  const homeX=Math.min(WW*0.3, 220), deerLen=(76+((R.demo?2:S.eq.deer)-1)*46+40)*SS;
+  R.minX=58*SS+6; R.maxX=Math.max(homeX, Math.min(WW*0.62, WW-deerLen-110));
+  if(R.x==null){ R.x=homeX; R.tx=homeX; }
+  if(R.demo) R.tx=homeX;
   const run = R.ready && !R.paused && !R.over;
   if(run){
     R.t+=dt; R.dropCd=Math.max(0,R.dropCd-dt); R.inv=Math.max(0,R.inv-dt); R.shake=Math.max(0,R.shake-dt);
     const v=R.cfg.speed*dt; R.scroll+=v;
     if(!R.demo && R.t>=R.cfg.len) finish(true);
     // 썰매 움직이기
-    if(keys.ArrowUp) R.ty-=300*dt; if(keys.ArrowDown) R.ty+=300*dt;
+    if(keys.ArrowUp) R.ty-=300*dt; if(keys.ArrowDown) R.ty+=300*dt; if(keys.ArrowLeft) R.tx-=300*dt; if(keys.ArrowRight) R.tx+=300*dt;
+    R.tx=Math.max(R.minX,Math.min(R.maxX,R.tx));
+    const dx=Math.max(-R.steerV*dt,Math.min(R.steerV*dt,R.tx-R.x)); R.x+=dx; R.vxs=dx/dt;
     if(R.demo){ R.ty=150+Math.sin(R.t*0.8)*30; }
     R.ty=Math.max(102,Math.min(196,R.ty));
     const dy=Math.max(-R.steerV*dt,Math.min(R.steerV*dt,R.ty-R.y)); R.y+=dy; R.tilt += ((dy/dt)/1400 - R.tilt)*Math.min(1,dt*8);
@@ -832,6 +906,7 @@ window.__santaIcon = size => { const cv=document.createElement('canvas'); cv.wid
   return cv.toDataURL('image/png'); };
 
 function boot(){
+  renderMusicBtns();
   startDemo(); show('title'); requestAnimationFrame(loop);
   try{ const o=window.screen&&window.screen.orientation; if(o&&o.lock) o.lock('landscape').catch(()=>{}); }catch(e){}
   try{ if('serviceWorker' in navigator && location.protocol==='https:' && window.self===window.top) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
