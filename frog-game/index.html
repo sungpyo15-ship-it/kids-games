@@ -342,6 +342,25 @@ function update(dt,w,h,L){
     if(f.state==='caught') return;
     if(f.state==='away'){ f.x+=f.vx*dt; f.y+=f.vy*dt; return; }
     if(f.kind==='heart'){ f.life-=dt; if(f.life<=0){ f.state='away'; f.vx=(f.x<w/2?-1:1)*180; f.vy=-200; return; } }
+    const minY0=L.top+10, maxY0=L.fy-L.s*1.4;
+    if(f.kind==='bee'){ // 벌: 8자를 그리며 천천히 순찰해요
+      if(f.cx==null){ f.cx=f.x; f.cy=Math.min(maxY0-40,Math.max(minY0+40,f.y)); f.th=0; f.dir=f.vx>=0?1:-1; }
+      f.th+=dt*2.2; f.cx+=f.dir*f.sp*0.45*dt;
+      if(f.cx<60) f.dir=1; if(f.cx>w-60) f.dir=-1;
+      const nx=f.cx+Math.sin(f.th)*Math.min(70,w*0.15), ny=f.cy+Math.sin(f.th*2)*35;
+      f.vx=(nx-f.x)/dt; f.vy=(ny-f.y)/dt; f.x=nx; f.y=ny; return;
+    }
+    if(f.kind==='heart'){ // 무당벌레: 멈췄다가 휙! 하고 튀어 날아요
+      f.hopT=(f.hopT??0)-dt;
+      if(f.hopT<=0){
+        if(f.resting===false){ f.resting=true; f.hopT=rand(0.35,0.7); f.mvx=0; f.mvy=0; }
+        else { f.resting=false; f.hopT=rand(0.22,0.38); const a=rand(0,TAU); f.mvx=Math.cos(a)*f.sp*2.4; f.mvy=Math.sin(a)*f.sp*2.4; }
+      }
+      f.x+=(f.mvx||f.vx*(f.resting==null?1:0))*dt; f.y+=(f.mvy||f.vy*(f.resting==null?1:0))*dt;
+      if(f.x<24){ f.x=24; f.mvx=Math.abs(f.mvx||0); } if(f.x>w-24){ f.x=w-24; f.mvx=-Math.abs(f.mvx||0); }
+      if(f.y<minY0){ f.y=minY0; f.mvy=Math.abs(f.mvy||0); } if(f.y>maxY0){ f.y=maxY0; f.mvy=-Math.abs(f.mvy||0); }
+      if(f.mvx) f.vx=f.mvx; return;
+    }
     f.turnT-=dt; if(f.turnT<=0){ f.turnT=rand(0.35,1.1); const a=Math.atan2(f.vy,f.vx)+rand(-1.4,1.4); f.vx=Math.cos(a)*f.sp; f.vy=Math.sin(a)*f.sp; }
     f.x+=f.vx*dt+Math.sin(G.tt*20+f.ph)*0.6; f.y+=f.vy*dt+Math.cos(G.tt*17+f.ph)*0.6;
     const minY=L.top+10, maxY=L.fy-L.s*1.4;
