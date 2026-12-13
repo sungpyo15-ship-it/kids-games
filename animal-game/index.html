@@ -99,6 +99,15 @@ h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
 .panel p{margin:0;color:var(--muted);line-height:1.5}
 .panel canvas{width:200px;height:200px;margin:0 auto;display:block;max-width:100%}
 .fact{background:var(--card);border-radius:14px;padding:10px 12px;color:var(--ink)!important;font-size:15px}
+.info{margin:0;background:var(--card);border-radius:16px;padding:6px 14px;display:grid;grid-template-columns:auto 1fr;text-align:left;font-size:15px}
+.info dt,.info dd{margin:0;padding:8px 0;border-bottom:1px dashed var(--line);line-height:1.4}
+.info dt{font-family:var(--display);color:var(--leaf-deep);padding-right:12px;white-space:nowrap}
+.info dd:last-of-type,.info dt:last-of-type{border-bottom:0}
+.know{background:#FFF3CF;border-radius:16px;padding:10px 14px;text-align:left;font-size:15px;line-height:1.5}
+.know b{font-family:var(--display);font-weight:400;color:#8A5A00;display:block;margin-bottom:4px}
+.know ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.newdex{font-family:var(--display);color:var(--leaf-deep);font-size:15px}
+@media (max-height:700px){ .panel canvas{width:150px;height:150px} }
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nick{display:flex;gap:8px}
 .nick input{flex:1;min-width:0;font-family:var(--display);font-size:18px;padding:10px 12px;border-radius:14px;border:3px solid var(--line);background:var(--card);color:var(--ink);-webkit-user-select:text;user-select:text}
@@ -149,7 +158,9 @@ h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
     <h2 id="cTitle">새 친구!</h2>
     <canvas id="cCv" width="400" height="400"></canvas>
     <div><span class="badge" id="cRare"></span> <span class="dno" id="cNo"></span></div>
-    <p class="fact" id="cFact"></p>
+    <div class="newdex" id="cNew" hidden>📖 동물 도감에 새로 기록됐어요!</div>
+    <dl class="info" id="cInfo"></dl>
+    <div class="know"><b>💡 알고 있나요?</b><ul id="cFacts"></ul></div>
     <div class="nick"><input id="nickIn" maxlength="8" placeholder="별명을 지어 주세요" autocomplete="off"><button class="btn go" id="btnNick">저장</button></div>
     <p id="cCount" style="font-size:14px"></p>
     <div class="row" id="cBtns"><button class="btn" id="btnToDex">도감 보기</button><button class="btn go" id="btnMore">계속 탐험</button></div>
@@ -198,6 +209,28 @@ const ANIMALS = [
   {id:'unicorn',  name:'유니콘',   area:'night',  rare:'l', move:'walk', col:'#FFFFFF', belly:'#FDF2FF', ears:'pointy', horn:true, mane:true, muzzle:true, fact:'이마의 반짝이는 뿔을 가진 상상 속 동물이에요.'},
   {id:'phoenix',  name:'불사조',   area:'night',  rare:'l', move:'fly',  col:'#FF7A3D', belly:'#FFD36B', ears:'none', nose:'beak', wings:true, flame:true, fact:'불꽃 깃털을 가진 전설 속의 새예요.'},
 ];
+/* ---------- 동물 도감 설명 ---------- */
+const DEX = {
+  rabbit:    {kind:'포유류', home:'풀밭과 숲 가장자리의 굴', food:'풀, 채소, 나뭇잎', size:'몸길이 약 30~50cm', facts:['앞니가 평생 자라서 계속 갉아 먹으며 닳게 해요.']},
+  chick:     {kind:'조류 (닭의 아기)', home:'농장과 마당', food:'곡식 낟알, 작은 벌레', size:'약 5~10cm', facts:['엄마 닭을 졸졸 따라다니며 먹이 찾는 법을 배워요.']},
+  squirrel:  {kind:'포유류', home:'숲과 산', food:'도토리, 밤, 씨앗', size:'몸길이 약 12~15cm (꼬리 약 10cm)', facts:['볼 안에 주머니가 있어서 먹이를 가득 담아 옮겨요.','추운 겨울에는 땅속 굴에서 겨울잠을 자요.']},
+  hedgehog:  {kind:'포유류', home:'숲과 풀숲', food:'곤충, 지렁이, 달팽이', size:'몸길이 약 15~25cm', facts:['등에 가시가 수천 개나 있어요.','밤에 나와서 먹이를 찾는 야행성이에요.']},
+  fawn:      {kind:'포유류', home:'숲과 초원', food:'풀, 나뭇잎, 나무 열매', size:'어른은 몸길이 1m가 넘어요', facts:['수컷 사슴의 뿔은 해마다 빠지고 다시 새로 자라요.']},
+  raccoon:   {kind:'포유류', home:'숲과 개울가', food:'열매, 곤충, 물고기 (아무거나 잘 먹어요)', size:'몸길이 약 50~60cm', facts:['겨울이 오기 전에 몸에 지방을 모아 추위를 견뎌요.']},
+  bear:      {kind:'포유류', home:'깊은 산과 숲', food:'열매, 도토리, 꿀, 물고기', size:'어른은 몸길이 약 1.2~1.9m', facts:['냄새를 아주 멀리서도 잘 맡아요.','아기 곰은 겨울잠을 자는 엄마 곰 곁에서 태어나요.']},
+  fox:       {kind:'포유류', home:'숲과 들판', food:'쥐, 토끼, 열매', size:'몸길이 약 60~90cm (꼬리 별도)', facts:['땅속 쥐가 내는 작은 소리를 듣고 높이 뛰어올라 사냥해요.']},
+  owl:       {kind:'조류', home:'숲과 바위 절벽', food:'쥐 같은 작은 동물', size:'몸길이 약 60~70cm', facts:['깃털이 부드러워서 날 때 거의 소리가 나지 않아요.','밤에 사냥하는 야행성 새예요.']},
+  panda:     {kind:'포유류', home:'중국 높은 산의 대나무 숲', food:'대나무 (거의 대나무만 먹어요)', size:'몸길이 약 1.2~1.8m', facts:['하루에 10시간 넘게 대나무를 먹어요.','태어날 때는 약 100g으로 아주 작아요.']},
+  crab:      {kind:'갑각류', home:'얕은 바다의 모래 바닥', food:'작은 물고기, 조개', size:'등딱지 너비 약 15cm', facts:['뒷다리가 노처럼 넓적해서 헤엄도 잘 쳐요.']},
+  penguin:   {kind:'조류', home:'남극과 남쪽 바닷가', food:'물고기, 크릴(작은 새우)', size:'종류에 따라 약 40cm~1.2m', facts:['여럿이 무리 지어 함께 살아요.','추울 때는 서로 몸을 붙여 따뜻하게 지내요.']},
+  turtle:    {kind:'파충류', home:'따뜻한 바다와 바닷가 모래밭', food:'해초, 해파리', size:'등딱지 길이 약 80cm~1m', facts:['바닷가 모래밭에 구멍을 파고 알을 낳아요.']},
+  dolphin:   {kind:'포유류 (물고기가 아니에요!)', home:'따뜻한 바다', food:'물고기, 오징어', size:'몸길이 약 2~4m', facts:['숨을 쉬러 물 위로 올라와 머리 위 구멍으로 숨을 쉬어요.']},
+  seal:      {kind:'포유류', home:'차가운 바다와 얼음 위', food:'물고기, 오징어', size:'어른은 몸길이 약 1.5m', facts:['어떤 물범은 아기 때 하얀 털로 덮여 있어서 눈 위에서 잘 안 보여요.']},
+  arcticfox: {kind:'포유류', home:'북극의 눈 덮인 땅', food:'작은 쥐, 새알, 물고기', size:'몸길이 약 50~70cm', facts:['발바닥에도 털이 있어서 눈 위를 걸어도 따뜻해요.','여름에는 털이 갈색으로 바뀌어요.']},
+  whitetiger:{kind:'포유류', home:'숲 (야생에서는 거의 볼 수 없어요)', food:'사슴, 멧돼지 같은 큰 동물', size:'꼬리까지 약 2.5~3m', facts:['줄무늬가 사람 지문처럼 호랑이마다 모두 달라요.']},
+  unicorn:   {kind:'상상 속 동물 (실제로는 없어요)', home:'옛날이야기 속 깊은 숲', food:'이야기마다 달라요', size:'말과 비슷한 크기', facts:['오래전부터 여러 나라 이야기와 그림에 나와요.']},
+  phoenix:   {kind:'상상 속 동물 (실제로는 없어요)', home:'전설 속 불꽃 산', food:'이야기마다 달라요', size:'큰 독수리만 한 크기', facts:['불꽃 속에서 다시 태어난다는 전설이 있어요.']},
+};
 const RARE = {
   c:{name:'보통',  stars:1, weight:60, catch:0.8,  flee:0.1,  speed:1},
   r:{name:'희귀',  stars:2, weight:30, catch:0.5,  flee:0.22, speed:1.35},
@@ -430,7 +463,11 @@ function openCard(a,mode,isNew){
   $('cTitle').textContent = mode==='dex' ? (got.nick?`${got.nick} (${a.name})`:a.name) : (isNew?`새 친구 ${a.name}!`:`${josa(a.name,'을','를')} 또 만났어요!`);
   $('cRare').textContent=`${RARE[a.rare].name} ${'★'.repeat(RARE[a.rare].stars)}`; $('cRare').className='badge'+(a.rare==='r'?' rare':a.rare==='l'?' legend':'');
   $('cNo').textContent=`도감 No.${String(ANIMALS.indexOf(a)+1).padStart(2,'0')}`;
-  $('cFact').textContent=a.fact;
+  const D=DEX[a.id]||{};
+  $('cNew').hidden = !(mode!=='dex' && isNew);
+  const info=$('cInfo'); info.innerHTML='';
+  [['분류',D.kind],['사는 곳',D.home],['좋아하는 먹이',D.food],['크기',D.size]].forEach(([k,v])=>{ if(!v) return; const dt=document.createElement('dt'); dt.textContent=k; const dd=document.createElement('dd'); dd.textContent=v; info.append(dt,dd); });
+  const ul=$('cFacts'); ul.innerHTML=''; [a.fact].concat(D.facts||[]).forEach(f=>{ const li=document.createElement('li'); li.textContent=f; ul.appendChild(li); });
   $('nickIn').value=got.nick||'';
   $('cCount').textContent=`지금까지 ${got.n}번 친구가 됐어요`;
   $('cBtns').hidden = mode==='dex'; $('btnClose').hidden = mode!=='dex';
