@@ -1,0 +1,16 @@
+{
+  "name": "동물 친구 탐험대",
+  "short_name": "동물탐험대",
+  "description": "여러 곳을 탐험하며 친구 바구니를 던져 동물을 모으는 도감 게임",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFAEE",
+  "theme_color": "#8ED7A0",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
