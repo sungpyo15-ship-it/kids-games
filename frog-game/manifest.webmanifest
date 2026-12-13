@@ -1,0 +1,16 @@
+{
+  "name": "개구리 냠냠",
+  "short_name": "개구리냠냠",
+  "description": "파리를 톡 눌러 개구리가 혀로 잡아먹는 게임",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#7CC7E8",
+  "theme_color": "#7CC7E8",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
